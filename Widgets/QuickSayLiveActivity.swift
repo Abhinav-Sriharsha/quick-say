@@ -72,9 +72,13 @@ struct QuickSayLiveActivity: Widget {
             } compactLeading: {
                 IslandBuddy(state: state, startedAt: context.attributes.startedAt, isStale: context.isStale, width: 30)
             } compactTrailing: {
-                CompactStatus(phase: state.phase)
+                if state.isAway(context.isStale) {
+                    if state.idle == .peek { PeekingBuddy(buddy: state.buddy, mood: state.mood) }
+                } else {
+                    CompactStatus(phase: state.phase)
+                }
             } minimal: {
-                BuddyView(buddy: state.buddy, mood: state.restingOrSleepy(context.isStale), width: 24)
+                BuddyView(buddy: state.buddy, mood: state.mood, width: 24)
             }
             .widgetURL(QuickSayLink.talk)
             .keylineTint(.qsAccent)
@@ -90,19 +94,18 @@ private extension Color {
 private extension QuickSayAttributes.ContentState {
     var isTalking: Bool { phase == .listening || phase == .thinking || phase == .message }
 
-    /// The state goes stale at 10 PM, which is when the buddy falls asleep.
-    func restingOrSleepy(_ isStale: Bool) -> Mood {
-        isStale && phase == .resting && mood == .resting ? .sleeping : mood
+    /// The creature has gone off to the right and the island has shrunk.
+    /// The app marks the island stale when the idle time runs out, so this happens even when the app is closed.
+    func isAway(_ isStale: Bool) -> Bool {
+        phase == .resting && idle != .stay && (dozing || isStale)
     }
 }
 
 // MARK: - The creature in the small island
 
 /// iOS does not run animations here between updates, but a timer text keeps ticking.
-/// Two special fonts turn timers into masks:
-/// - QuickSayBlink shows a closed-eye frame every 5 seconds (a blink).
-/// - QuickSayShow keeps the creature out until `awakeUntil`, then lets it peek or hide.
-/// If a font fails to load, the creature just stays out and doesn't blink.
+/// The QuickSayBlink font turns a timer into a mask that shows a closed-eye frame every 5 seconds.
+/// If the font fails to load, the creature just doesn't blink.
 private struct IslandBuddy: View {
     var state: QuickSayAttributes.ContentState
     var startedAt: Date
@@ -112,66 +115,44 @@ private struct IslandBuddy: View {
     private var height: CGFloat { width * 19 / 24 }
 
     var body: some View {
-        let mood = state.restingOrSleepy(isStale)
-        Group {
-            if state.phase == .resting, state.idle != .stay {
-                ZStack {
-                    tucked(mood)
-                    if !state.dozing {
-                        out(mood)
-                            .background(Color.black)
-                            .mask { ShowMask(until: state.awakeUntil, width: width, height: height) }
-                    }
-                }
-            } else {
-                out(mood)
-            }
-        }
-        .frame(width: width, height: height)
-        .clipped()
-        .accessibilityElement()
-        .accessibilityLabel("QuickSay")
-    }
-
-    /// The creature fully out, blinking while it rests.
-    private func out(_ mood: Mood) -> some View {
-        ZStack {
-            BuddyView(buddy: state.buddy, mood: mood, width: width)
-            if mood == .resting {
-                BuddyBlinkFrame(buddy: state.buddy, width: width)
-                    .mask {
-                        Text(timerInterval: startedAt...startedAt.addingTimeInterval(12 * 3600), countsDown: false)
-                            .font(.custom("QuickSayBlink", fixedSize: width))
-                            .lineLimit(1)
-                            .multilineTextAlignment(.trailing)
-                            .frame(width: width, height: height, alignment: .trailing)
-                    }
-            }
-        }
-    }
-
-    /// Only the top of the head shows, or nothing at all.
-    @ViewBuilder private func tucked(_ mood: Mood) -> some View {
-        if state.idle == .peek {
-            BuddyView(buddy: state.buddy, mood: mood == .sleeping ? .sleeping : .resting, width: width)
-                .offset(y: height * 0.58)
+        if state.isAway(isStale) {
+            // Nothing on the left, so the island shrinks back.
+            Color.clear.frame(width: 1, height: 1)
         } else {
-            Color.clear
+            ZStack {
+                BuddyView(buddy: state.buddy, mood: state.mood, width: width)
+                if state.mood == .resting {
+                    BuddyBlinkFrame(buddy: state.buddy, width: width)
+                        .mask {
+                            Text(timerInterval: startedAt...startedAt.addingTimeInterval(12 * 3600), countsDown: false)
+                                .font(.custom("QuickSayBlink", fixedSize: width))
+                                .lineLimit(1)
+                                .multilineTextAlignment(.trailing)
+                                .frame(width: width, height: height, alignment: .trailing)
+                        }
+                }
+            }
+            .frame(width: width, height: height)
+            .clipped()
+            .transition(.move(edge: .trailing).combined(with: .opacity))
+            .accessibilityElement()
+            .accessibilityLabel("QuickSay")
         }
     }
 }
 
-/// Solid while the countdown runs, empty once it reaches 0:00.
-private struct ShowMask: View {
-    var until: Date
-    var width: CGFloat
-    var height: CGFloat
+/// When away in Peek mode: just the creature's face, peeking in from the right edge.
+private struct PeekingBuddy: View {
+    var buddy: Buddy
+    var mood: Mood
 
     var body: some View {
-        Text(timerInterval: until.addingTimeInterval(-24 * 3600)...until, countsDown: true)
-            .font(.custom("QuickSayShow", fixedSize: width))
-            .lineLimit(1)
-            .frame(width: width, height: height)
+        BuddyView(buddy: buddy, mood: mood == .sleeping ? .sleeping : .resting, width: 30)
+            .scaleEffect(x: -1, y: 1)          // turn it to face left, toward the camera
+            .frame(width: 13, height: 24, alignment: .leading)
+            .clipped()
+            .transition(.move(edge: .trailing))
+            .accessibilityLabel("QuickSay")
     }
 }
 
@@ -380,7 +361,7 @@ private struct LockScreenView: View {
     var body: some View {
         VStack(spacing: 10) {
             HStack(spacing: 14) {
-                BuddyView(buddy: state.buddy, mood: state.restingOrSleepy(isStale), width: 44)
+                BuddyView(buddy: state.buddy, mood: state.mood, width: 44)
                 if state.isTalking {
                     Spacer(minLength: 0)
                     TalkingBadge(phase: state.phase)

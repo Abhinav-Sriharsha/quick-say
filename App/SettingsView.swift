@@ -26,6 +26,11 @@ struct SettingsView: View {
                 } footer: {
                     Text("One question a day: anything you missed?")
                 }
+                Section {
+                    Toggle("Go back after tapping the island", isOn: $store.settings.jumpBack)
+                } footer: {
+                    Text("Tapping the island opens QuickSay. With this on, it starts listening and goes straight back to the Home Screen, so you talk in the island.")
+                }
                 Section("Island") {
                     Picker("When not in use", selection: $store.settings.idleStyle) {
                         ForEach(IdleStyle.allCases) { Text($0.label).tag($0) }
