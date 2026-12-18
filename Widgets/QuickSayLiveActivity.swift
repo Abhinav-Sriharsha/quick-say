@@ -70,7 +70,13 @@ struct QuickSayLiveActivity: Widget {
                     .padding(.horizontal, 10)
                 }
             } compactLeading: {
-                IslandBuddy(state: state, startedAt: context.attributes.startedAt, isStale: context.isStale, width: 30)
+                // Experiment: Apple's documentation says a tap on the small island always opens the app,
+                // but if this iOS runs buttons here, a tap on the creature starts listening instead.
+                // If it doesn't, the tap opens the app exactly as before.
+                Button(intent: TalkIntent()) {
+                    IslandBuddy(state: state, startedAt: context.attributes.startedAt, isStale: context.isStale, width: 30)
+                }
+                .buttonStyle(.plain)
             } compactTrailing: {
                 if state.isAway(context.isStale) {
                     if state.idle == .peek { PeekingBuddy(buddy: state.buddy, mood: state.mood) }

@@ -99,5 +99,9 @@ struct QuickSayShortcuts: AppShortcutsProvider {
                     phrases: ["Start talking in \(.applicationName)", "Log something in \(.applicationName)"],
                     shortTitle: "Start talking",
                     systemImageName: "mic.fill")
+        AppShortcut(intent: TalkIntent(),
+                    phrases: ["Listen with \(.applicationName)", "Talk to \(.applicationName)"],
+                    shortTitle: "Listen in the island",
+                    systemImageName: "waveform")
     }
 }
