@@ -121,9 +121,9 @@ final class IslandController {
         case .thinking: state.mood = .thinking
         case .saved: state.mood = savedMood
         }
-        // The island turns sleepy by itself when this time passes.
-        let night = Calendar.current.nextDate(after: Date(), matching: DateComponents(hour: 22, minute: 0),
-                                              matchingPolicy: .nextTime)
-        return ActivityContent(state: state, staleDate: night)
+        // When the idle time runs out, iOS redraws the island as stale, which sends the creature away,
+        // even if the app is no longer running.
+        let away = phase == .resting && store.settings.idleStyle != .stay ? awakeUntil : nil
+        return ActivityContent(state: state, staleDate: away)
     }
 }

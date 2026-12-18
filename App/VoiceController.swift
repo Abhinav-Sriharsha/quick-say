@@ -87,7 +87,7 @@ final class VoiceController: ObservableObject {
     // MARK: Start
 
     /// From a tap on the island, or the mic button in the app.
-    func startFromApp() {
+    func startFromApp(jumpBack: Bool = false) {
         guard phase != .listening, phase != .thinking else { return }
         Task {
             guard await Self.requestPermission() else {
@@ -95,6 +95,11 @@ final class VoiceController: ObservableObject {
                 return
             }
             await begin(fromBackground: false)
+            if jumpBack, phase == .listening {
+                // Let the island show Listening, then hand back to the Home Screen.
+                try? await Task.sleep(for: .milliseconds(250))
+                Self.goToHomeScreen()
+            }
         }
     }
 
@@ -298,6 +303,12 @@ final class VoiceController: ObservableObject {
         guard tapped else { return }
         engine.inputNode.removeTap(onBus: 0)
         tapped = false
+    }
+
+    /// Sends QuickSay to the background, like swiping up. This uses an undocumented iOS command:
+    /// fine for your own phone, but the App Store would reject it. Settings can turn it off.
+    private static func goToHomeScreen() {
+        UIControl().sendAction(NSSelectorFromString("suspend"), to: UIApplication.shared, for: nil)
     }
 
     // MARK: Staying ready

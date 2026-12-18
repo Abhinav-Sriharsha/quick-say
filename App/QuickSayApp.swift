@@ -25,7 +25,10 @@ struct QuickSayApp: App {
                 .environmentObject(router)
                 .preferredColorScheme(.dark)
                 .onOpenURL { url in
-                    if url.host() == "talk" { router.wantsTalk = true }
+                    if url.host() == "talk" {
+                        router.wantsTalk = true
+                        router.fromIsland = true
+                    }
                     if url.host() == "today" { router.tab = .today }
                     talkIfReady()
                 }
@@ -43,7 +46,9 @@ struct QuickSayApp: App {
     private func talkIfReady() {
         guard router.wantsTalk, scenePhase == .active, store.settings.onboarded else { return }
         router.wantsTalk = false
-        voice.startFromApp()
+        let jumpBack = router.fromIsland && store.settings.jumpBack
+        router.fromIsland = false
+        voice.startFromApp(jumpBack: jumpBack)
     }
 }
 
@@ -53,6 +58,8 @@ final class Router: ObservableObject {
     enum Tab { case today, money, settings }
     @Published var tab: Tab = .today
     @Published var wantsTalk = false
+    /// The app was opened by tapping the island, so it can hand straight back to the Home Screen.
+    var fromIsland = false
 }
 
 final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDelegate {
