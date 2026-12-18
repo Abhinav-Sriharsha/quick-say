@@ -258,6 +258,7 @@ enum Endpoint {
     /// How many seconds of quiet to wait before saving what was said.
     /// A sentence that already reads as complete saves quickly; one that trails off gets more time.
     static func quietNeeded(after text: String) -> Double {
+        if VoiceCommand.match(text) != nil { return 0.9 }
         let words = text.lowercased()
             .split { !$0.isLetter && !$0.isNumber && $0 != "'" && $0 != "." }
             .map { $0.trimmingCharacters(in: CharacterSet(charactersIn: ".")) }

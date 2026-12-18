@@ -5,6 +5,8 @@ struct ParsedItem: Equatable {
     var title: String
     var cents: Int? = nil
     var due: Date? = nil
+    /// "Remind me when I get home to …"
+    var whenHome = false
 }
 
 /// Turns "spent 6.70 on a shake" into an expense, "remind me to call mom at 6" into a
@@ -19,9 +21,19 @@ enum SpeechParser {
         guard !text.isEmpty else { return [] }
 
         if let hit = Rx.reminder.first(in: text) {
-            let body = text.removing(hit.range)
+            var body = text.removing(hit.range)
+            if let home = Rx.home.first(in: body) {
+                body = body.removing(home.range)
+                return [ParsedItem(kind: .reminder, title: tidy(body, empty: "Reminder"), whenHome: true)]
+            }
             let found = extractDate(body, now: now, calendar: calendar)
             return [ParsedItem(kind: .reminder, title: tidy(found.rest, empty: "Reminder"), due: found.date)]
+        }
+        // "When I get home, remind me to …"
+        if let home = Rx.home.first(in: text), home.range.location == 0 {
+            var body = text.removing(home.range)
+            if let ask = Rx.reminder.first(in: body) { body = body.removing(ask.range) }
+            return [ParsedItem(kind: .reminder, title: tidy(body, empty: "Reminder"), whenHome: true)]
         }
         if let hit = Rx.note.first(in: text) {
             return [ParsedItem(kind: .note, title: tidy(text.removing(hit.range), empty: "Note"))]
@@ -319,6 +331,7 @@ enum SpeechParser {
 
 enum Rx {
     static let reminder = re(#"^(?:please\s+)?(?:remind me|set (?:a|me a) reminder|reminder|don'?t (?:let me )?forget|remember to)\b[\s,:]*"#)
+    static let home = re(#"\b(?:when|once|as soon as|after) i (?:get|arrive|reach|am|come) (?:back )?home\b[\s,]*"#)
     static let note = re(#"^(?:note to self|(?:take|make) a note|note|idea|write down|remember that)\b[\s,:]*"#)
     static let command = re(#"^(?:buy|get|call|email|text|message|pick|ask|book|check|send|finish|submit|pay|take|clean|water|meet)\b"#)
     static let moneyVerb = re(#"\b(?:spent|spend|paid|bought|cost|costs|charged|tipped|tip)\b"#)

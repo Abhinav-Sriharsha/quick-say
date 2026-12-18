@@ -416,5 +416,27 @@
  {
   "say": "   ",
   "expect": []
+ },
+ {
+  "say": "remind me when I get home to water the plants",
+  "expect": [
+   {
+    "kind": "reminder",
+    "title": "Water the plants",
+    "cents": null,
+    "due": null
+   }
+  ]
+ },
+ {
+  "say": "when I get home, remind me to call mom",
+  "expect": [
+   {
+    "kind": "reminder",
+    "title": "Call mom",
+    "cents": null,
+    "due": null
+   }
+  ]
  }
 ]

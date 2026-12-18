@@ -49,6 +49,24 @@ final class SpeechParserTests: XCTestCase {
         XCTAssertEqual(Endpoint.quietNeeded(after: "note blue logo for the app"), 1.4)
     }
 
+    func testHomeReminders() {
+        XCTAssertEqual(SpeechParser.parse("remind me when I get home to water the plants").first?.whenHome, true)
+        XCTAssertEqual(SpeechParser.parse("when I get home, remind me to call mom").first?.whenHome, true)
+        XCTAssertEqual(SpeechParser.parse("remind me to call mom at 6").first?.whenHome, false)
+    }
+
+    func testVoiceCommands() {
+        XCTAssertEqual(VoiceCommand.match("focus 25 minutes"), .focus(minutes: 25))
+        XCTAssertEqual(VoiceCommand.match("Focus for 10 min."), .focus(minutes: 10))
+        XCTAssertEqual(VoiceCommand.match("start a focus session for an hour"), .focus(minutes: 60))
+        XCTAssertEqual(VoiceCommand.match("focus"), .focus(minutes: 25))
+        XCTAssertEqual(VoiceCommand.match("stop focus"), .stopFocus)
+        XCTAssertEqual(VoiceCommand.match("Good night"), .goodNight)
+        XCTAssertEqual(VoiceCommand.match("good morning"), .goodMorning)
+        XCTAssertNil(VoiceCommand.match("spent 25 on focus group snacks"))
+        XCTAssertEqual(Endpoint.quietNeeded(after: "focus 25 minutes"), 0.9)
+    }
+
     func testCategories() {
         XCTAssertEqual(Categorizer.category(for: "Shake", learned: [:]), .food)
         XCTAssertEqual(Categorizer.category(for: "Uber", learned: [:]), .transport)

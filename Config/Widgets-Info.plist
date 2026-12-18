@@ -17,9 +17,9 @@
 	<key>CFBundlePackageType</key>
 	<string>$(PRODUCT_BUNDLE_PACKAGE_TYPE)</string>
 	<key>CFBundleShortVersionString</key>
-	<string>2.6</string>
+	<string>3.0</string>
 	<key>CFBundleVersion</key>
-	<string>8</string>
+	<string>9</string>
 	<key>NSExtension</key>
 	<dict>
 		<key>NSExtensionPointIdentifier</key>
@@ -27,7 +27,6 @@
 	</dict>
 	<key>UIAppFonts</key>
 	<array>
-		<string>QuickSayBlink.ttf</string>
 		<string>QSOnes234.ttf</string>
 		<string>QSOnes7.ttf</string>
 		<string>QSTens0.ttf</string>
@@ -47,6 +46,22 @@
 		<string>QSTens4.ttf</string>
 		<string>QSOnes49.ttf</string>
 		<string>QSTens5.ttf</string>
+		<string>QSOnes0469.ttf</string>
+		<string>QSOnes13.ttf</string>
+		<string>QSOnes28.ttf</string>
+		<string>QSOnes5.ttf</string>
+		<string>QSOnes57.ttf</string>
+		<string>QSOnes6.ttf</string>
+		<string>QSOnes89.ttf</string>
+		<string>QSOnes012467.ttf</string>
+		<string>QSOnes9.ttf</string>
+		<string>QSOnes01.ttf</string>
+		<string>QSOnes24.ttf</string>
+		<string>QSOnes8.ttf</string>
+		<string>QSOnes134.ttf</string>
+		<string>QSOnes56789.ttf</string>
+		<string>QSOnes012567.ttf</string>
+		<string>QSOnes3489.ttf</string>
 	</array>
 </dict>
 </plist>

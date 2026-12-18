@@ -15,6 +15,9 @@ struct QuickSayApp: App {
         IslandActions.talk = { await VoiceController.shared.startFromIsland() }
         IslandActions.finish = { await VoiceController.shared.finish() }
         IslandActions.undo = { await VoiceController.shared.undo() }
+        IslandActions.stopFocus = { IslandController.shared.stopFocus() }
+        IslandActions.goodNight = { Moments.goodNight() }
+        IslandActions.goodMorning = { Moments.goodMorning() }
     }
 
     var body: some Scene {
@@ -36,6 +39,8 @@ struct QuickSayApp: App {
                     guard now == .active, store.settings.onboarded else { return }
                     IslandController.shared.start()
                     voice.prepare()
+                    Notifier.scheduleBriefs()
+                    if !router.wantsTalk { Moments.morningIfNeeded() }
                     talkIfReady()
                 }
                 .onChange(of: router.wantsTalk) { talkIfReady() }
@@ -66,6 +71,8 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
     func application(_ application: UIApplication,
                      didFinishLaunchingWithOptions options: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
         UNUserNotificationCenter.current().delegate = self
+        // Region monitoring can relaunch the app in the background when you arrive home.
+        Task { @MainActor in HomeWatcher.shared.resume() }
         return true
     }
 

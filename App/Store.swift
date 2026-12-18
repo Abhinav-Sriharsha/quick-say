@@ -10,6 +10,8 @@ struct Entry: Codable, Identifiable, Hashable {
     var created = Date()
     var due: Date?
     var done = false
+    /// A reminder for when you next arrive home. Nil in data saved before this existed.
+    var whenHome: Bool?
 }
 
 struct AppSettings: Codable, Equatable {
@@ -23,6 +25,15 @@ struct AppSettings: Codable, Equatable {
     var idleStyle: IdleStyle = .peek
     var awayAfterSeconds = 60
     var jumpBack = true
+    var morningOn = true
+    var morningMinutes = 8 * 60
+    /// Where home is, for "remind me when I get home". Nil until set in Settings.
+    var homeLatitude: Double?
+    var homeLongitude: Double?
+    /// After "Good night", the creature sleeps until this time.
+    var sleepingUntil: Date?
+    /// The last day the island said good morning.
+    var lastMorning: Date?
     var onboarded = false
 }
 
@@ -41,6 +52,12 @@ extension AppSettings {
         idleStyle = try c.decodeIfPresent(IdleStyle.self, forKey: .idleStyle) ?? d.idleStyle
         awayAfterSeconds = try c.decodeIfPresent(Int.self, forKey: .awayAfterSeconds) ?? d.awayAfterSeconds
         jumpBack = try c.decodeIfPresent(Bool.self, forKey: .jumpBack) ?? d.jumpBack
+        morningOn = try c.decodeIfPresent(Bool.self, forKey: .morningOn) ?? d.morningOn
+        morningMinutes = try c.decodeIfPresent(Int.self, forKey: .morningMinutes) ?? d.morningMinutes
+        homeLatitude = try c.decodeIfPresent(Double.self, forKey: .homeLatitude)
+        homeLongitude = try c.decodeIfPresent(Double.self, forKey: .homeLongitude)
+        sleepingUntil = try c.decodeIfPresent(Date.self, forKey: .sleepingUntil)
+        lastMorning = try c.decodeIfPresent(Date.self, forKey: .lastMorning)
         onboarded = try c.decodeIfPresent(Bool.self, forKey: .onboarded) ?? d.onboarded
     }
 }
@@ -61,8 +78,9 @@ final class Store: ObservableObject {
         didSet {
             guard settings != oldValue, !loading else { return }
             save()
-            if settings.nudgeOn != oldValue.nudgeOn || settings.nudgeMinutes != oldValue.nudgeMinutes {
-                Notifier.scheduleNudge(settings)
+            if settings.nudgeOn != oldValue.nudgeOn || settings.nudgeMinutes != oldValue.nudgeMinutes
+                || settings.morningOn != oldValue.morningOn || settings.morningMinutes != oldValue.morningMinutes {
+                Notifier.scheduleBriefs()
             }
             IslandController.shared.refresh()
         }
@@ -107,12 +125,14 @@ final class Store: ObservableObject {
                   title: item.title,
                   cents: item.cents,
                   category: item.kind == .expense ? Categorizer.category(for: item.title, learned: learned) : nil,
-                  due: item.due)
+                  due: item.due,
+                  whenHome: item.whenHome ? true : nil)
         }
         entries.append(contentsOf: new)
         lastBatch = new.map(\.id)
         save()
         new.forEach(Notifier.schedule)
+        Notifier.scheduleBriefs()
         return new
     }
 
@@ -130,6 +150,7 @@ final class Store: ObservableObject {
         lastBatch.removeAll { ids.contains($0) }
         save()
         Notifier.cancel(ids)
+        Notifier.scheduleBriefs()
         IslandController.shared.refresh()
     }
 
@@ -248,7 +269,29 @@ final class Store: ObservableObject {
             if leftToday < 0 { return .shocked }
             if Double(leftToday) <= Double(settings.limitCents) * 0.15 { return .worried }
         }
-        // No night-time sleeping for now, so the idle moves can be tested at any hour.
+        // Asleep only after "Good night", until morning.
+        if let until = settings.sleepingUntil, until > Date() { return .sleeping }
         return .resting
     }
+
+    /// Reminders waiting for you to get home.
+    var homeReminders: [Entry] {
+        entries.filter { $0.kind == .reminder && !$0.done && $0.whenHome == true }
+    }
+
+    /// The first reminder tomorrow, for the good night message.
+    var firstReminderTomorrow: Entry? {
+        entries
+            .filter { $0.kind == .reminder && !$0.done && ($0.due.map { calendar.isDateInTomorrow($0) } ?? false) }
+            .min { $0.due! < $1.due! }
+    }
+
+    /// The first reminder still to come today, for the good morning message.
+    var firstReminderToday: Entry? {
+        entries
+            .filter { $0.kind == .reminder && !$0.done && ($0.due.map { calendar.isDateInToday($0) && $0 > Date() } ?? false) }
+            .min { $0.due! < $1.due! }
+    }
+
+    func money(_ cents: Int) -> String { Money.format(cents, settings.currency) }
 }

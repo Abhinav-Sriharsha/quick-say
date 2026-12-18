@@ -24,6 +24,8 @@ struct QuickSayLiveActivity: Widget {
                     Group {
                         if state.isTalking {
                             BuddyView(buddy: state.buddy, mood: state.mood, width: 44)
+                        } else if state.isMoment {
+                            CreatureView(state: state, isStale: context.isStale, width: 48)
                         } else {
                             Stat(label: "Spent today", value: Money.format(state.spentCents, state.currency))
                         }
@@ -35,6 +37,15 @@ struct QuickSayLiveActivity: Widget {
                     Group {
                         if state.isTalking {
                             TalkingBadge(phase: state.phase)
+                        } else if state.phase == .focus, let end = state.focusUntil, !context.isStale {
+                            Text(timerInterval: Date()...max(end, Date()), countsDown: true)
+                                .font(.system(size: 28, weight: .bold, design: .rounded))
+                                .monospacedDigit()
+                                .foregroundStyle(Color.qsAccent)
+                                .multilineTextAlignment(.trailing)
+                                .frame(maxWidth: 110, alignment: .trailing)
+                        } else if state.isMoment {
+                            EmptyView()
                         } else {
                             Stat(label: state.leftCents < 0 ? "Over by" : "Left today",
                                  value: Money.format(abs(state.leftCents), state.currency),
@@ -48,6 +59,8 @@ struct QuickSayLiveActivity: Widget {
                     Group {
                         if state.isTalking {
                             SpeakingPanel(state: state)
+                        } else if state.isMoment {
+                            MomentPanel(state: state, isStale: context.isStale)
                         } else {
                             TodayPanel(state: state)
                         }
@@ -65,6 +78,16 @@ struct QuickSayLiveActivity: Widget {
             } compactTrailing: {
                 if state.isAway(context.isStale) {
                     if state.idle == .peek { PeekingBuddy(buddy: state.buddy, mood: state.mood) }
+                } else if state.phase == .focus, let end = state.focusUntil, !context.isStale {
+                    // The focus countdown ticks by itself.
+                    Text(timerInterval: Date()...max(end, Date()), countsDown: true)
+                        .font(.system(size: 14, weight: .semibold, design: .rounded))
+                        .monospacedDigit()
+                        .foregroundStyle(Color.qsAccent)
+                        .multilineTextAlignment(.trailing)
+                        .frame(maxWidth: 46)
+                } else if state.phase == .focus {
+                    CompactStatus(phase: .saved)
                 } else {
                     CompactStatus(phase: state.phase)
                 }
@@ -90,11 +113,41 @@ private extension QuickSayAttributes.ContentState {
     func isAway(_ isStale: Bool) -> Bool {
         phase == .resting && idle != .stay && (dozing || isStale)
     }
+
+    var isMoment: Bool { phase == .moment || phase == .focus }
+
+    /// The animation to play now, if any. A moment's animation stops when the island goes stale.
+    func liveRoutine(_ isStale: Bool) -> Routine? {
+        switch phase {
+        case .saved: return .celebrate
+        case .moment, .focus: return isStale ? nil : routine
+        default: return nil
+        }
+    }
+}
+
+/// The creature with whatever it should be doing right now.
+private struct CreatureView: View {
+    var state: QuickSayAttributes.ContentState
+    var isStale: Bool
+    var width: CGFloat
+
+    var body: some View {
+        if let routine = state.liveRoutine(isStale) {
+            Flipbook(routine: routine, buddy: state.buddy, since: state.routineSince, width: width)
+        } else if state.phase == .focus {
+            BuddyView(buddy: state.buddy, mood: .happy, width: width)      // focus finished
+        } else if state.mood == .resting {
+            Flipbook(routine: .idle, buddy: state.buddy, since: state.awakeSince, width: width)
+        } else {
+            BuddyView(buddy: state.buddy, mood: state.mood, width: width)
+        }
+    }
 }
 
 // MARK: - The creature in the small island
 
-/// While resting, the creature plays five 10-second moves (see IdleAnimation), then goes away.
+/// The creature in the small island: idle moves while resting, or a moment's animation (see Flipbook).
 private struct IslandBuddy: View {
     var state: QuickSayAttributes.ContentState
     var startedAt: Date
@@ -108,13 +161,7 @@ private struct IslandBuddy: View {
             // Nothing on the left, so the island shrinks back.
             Color.clear.frame(width: 1, height: 1)
         } else {
-            Group {
-                if state.mood == .resting {
-                    IdleAnimation(buddy: state.buddy, since: state.awakeSince, width: width)
-                } else {
-                    BuddyView(buddy: state.buddy, mood: state.mood, width: width)
-                }
-            }
+            CreatureView(state: state, isStale: isStale, width: width)
             .frame(width: width, height: height)
             .clipped()
             .transition(.move(edge: .trailing).combined(with: .opacity))
@@ -163,7 +210,7 @@ private struct CompactStatus: View {
             Image(systemName: "exclamationmark.circle")
                 .foregroundStyle(Color.qsAccent)
                 .accessibilityLabel("Needs attention")
-        case .resting:
+        case .resting, .moment, .focus:
             Color.clear.frame(width: 4, height: 4)
         }
     }
@@ -336,6 +383,45 @@ private struct PillLabel: View {
     }
 }
 
+/// A moment's message, or the focus timer, under the creature.
+private struct MomentPanel: View {
+    var state: QuickSayAttributes.ContentState
+    var isStale: Bool
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(headline)
+                .font(.system(size: 20, weight: .bold, design: .rounded))
+                .foregroundStyle(Color.white)
+                .lineLimit(1)
+            if !message.isEmpty {
+                Text(message)
+                    .font(.system(size: 15, weight: .medium))
+                    .foregroundStyle(Color.white.opacity(0.85))
+                    .lineLimit(2)
+            }
+            if state.phase == .focus, !isStale {
+                Button(intent: StopFocusIntent()) {
+                    PillLabel(text: "Stop focus", filled: false, wide: false)
+                }
+                .buttonStyle(.plain)
+                .padding(.top, 4)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private var headline: String {
+        if state.phase == .focus { return isStale ? "Focus done" : "Focusing" }
+        return state.title
+    }
+
+    private var message: String {
+        if state.phase == .focus { return isStale ? "Nice work!" : "I'll keep the time." }
+        return state.text
+    }
+}
+
 private struct LockScreenView: View {
     var state: QuickSayAttributes.ContentState
     var startedAt: Date
@@ -344,8 +430,10 @@ private struct LockScreenView: View {
     var body: some View {
         VStack(spacing: 10) {
             HStack(spacing: 14) {
-                BuddyView(buddy: state.buddy, mood: state.mood, width: 44)
-                if state.isTalking {
+                CreatureView(state: state, isStale: isStale, width: 44)
+                if state.isMoment {
+                    Spacer(minLength: 0)
+                } else if state.isTalking {
                     Spacer(minLength: 0)
                     TalkingBadge(phase: state.phase)
                 } else {
@@ -356,7 +444,13 @@ private struct LockScreenView: View {
                          color: state.leftCents < 0 ? .qsWarn : .qsAccent, alignment: .trailing)
                 }
             }
-            if state.isTalking { SpeakingPanel(state: state) } else { TodayPanel(state: state) }
+            if state.isTalking {
+                SpeakingPanel(state: state)
+            } else if state.isMoment {
+                MomentPanel(state: state, isStale: isStale)
+            } else {
+                TodayPanel(state: state)
+            }
         }
         .padding(16)
     }

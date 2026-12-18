@@ -43,6 +43,11 @@ enum IdleStyle: String, Codable, CaseIterable, Identifiable, Hashable {
     }
 }
 
+/// Which animation the island plays.
+enum Routine: String, Codable, Hashable {
+    case idle, celebrate, welcome, focus, morning, bedtime
+}
+
 enum Mood: String, Codable, Hashable {
     case resting, listening, thinking, happy, wink, worried, shocked, sleeping
 }

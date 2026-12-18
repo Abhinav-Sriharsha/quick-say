@@ -1,3 +1,4 @@
+import ActivityKit
 import AVFoundation
 import Speech
 import UIKit
@@ -236,6 +237,18 @@ final class VoiceController: ObservableObject {
         if !final.isEmpty { transcript = final }
         guard phase == .thinking else { return }
 
+        if let command = VoiceCommand.match(transcript) {
+            phase = .idle
+            UINotificationFeedbackGenerator().notificationOccurred(.success)
+            switch command {
+            case .focus(let minutes): IslandController.shared.startFocus(minutes: minutes)
+            case .stopFocus: IslandController.shared.stopFocus()
+            case .goodNight: Moments.goodNight()
+            case .goodMorning: Moments.goodMorning()
+            }
+            return
+        }
+
         let items = SpeechParser.parse(transcript)
         guard !items.isEmpty else {
             fail("I didn't catch that.", for: .seconds(2))
@@ -244,7 +257,10 @@ final class VoiceController: ObservableObject {
         let saved = Store.shared.add(items)
         phase = .saved(saved)
         UINotificationFeedbackGenerator().notificationOccurred(.success)
-        IslandController.shared.show(.saved, mood: saved.allSatisfy { $0.kind == .reminder } ? .wink : .happy)
+        // When you're not looking at the app, the island pops open to confirm what was saved.
+        let popUp = UIApplication.shared.applicationState == .active ? nil : Moments.savedAlert(saved)
+        IslandController.shared.show(.saved, mood: saved.allSatisfy { $0.kind == .reminder } ? .wink : .happy,
+                                     alert: popUp)
         await returnToRest(after: .seconds(3))
     }
 

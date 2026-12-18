@@ -3,6 +3,7 @@ import SwiftUI
 struct SettingsView: View {
     @EnvironmentObject private var store: Store
     @EnvironmentObject private var voice: VoiceController
+    @ObservedObject private var home = HomeWatcher.shared
     @State private var confirmDelete = false
 
     var body: some View {
@@ -19,12 +20,42 @@ struct SettingsView: View {
                     }
                 }
                 Section {
-                    Toggle("Evening nudge", isOn: $store.settings.nudgeOn)
-                    if store.settings.nudgeOn {
-                        DatePicker("Time", selection: nudgeTime, displayedComponents: .hourAndMinute)
+                    Toggle("Morning brief", isOn: $store.settings.morningOn)
+                    if store.settings.morningOn {
+                        DatePicker("Time", selection: minutesBinding(\.morningMinutes, fallback: 8), displayedComponents: .hourAndMinute)
                     }
+                    Toggle("Evening recap", isOn: $store.settings.nudgeOn)
+                    if store.settings.nudgeOn {
+                        DatePicker("Time", selection: minutesBinding(\.nudgeMinutes, fallback: 21), displayedComponents: .hourAndMinute)
+                    }
+                } header: {
+                    Text("Daily notifications")
                 } footer: {
-                    Text("One question a day: anything you missed?")
+                    Text("Morning: today's budget and first reminder. Evening: what you spent and saved, and anything you missed.")
+                }
+                Section {
+                    if home.hasHome {
+                        LabeledContent("Home", value: "Saved")
+                        Button("Set home to where I am now") { Task { await home.setHomeHere() } }
+                        Button("Forget home", role: .destructive) { home.clearHome() }
+                    } else {
+                        Button("Set home to where I am now") { Task { await home.setHomeHere() } }
+                    }
+                    if !home.status.isEmpty {
+                        Text(home.status).font(.footnote).foregroundStyle(Color.qsMuted)
+                    }
+                } header: {
+                    Text("Arriving home")
+                } footer: {
+                    Text("Say \u{201C}remind me when I get home to water the plants\u{201D}. Allow location \u{201C}Always\u{201D} so iOS can wake QuickSay when you arrive.")
+                }
+                Section {
+                    Text("In the Shortcuts app: Automation > + > Charger > Is Connected > Run Immediately, then add \u{201C}Good night, QuickSay\u{201D}. Make a second one for Is Disconnected with \u{201C}Good morning, QuickSay\u{201D}.")
+                        .font(.subheadline)
+                } header: {
+                    Text("Bedtime")
+                } footer: {
+                    Text("You can also say \u{201C}good night\u{201D} or \u{201C}good morning\u{201D}. For a focus timer, say \u{201C}focus 25 minutes\u{201D}; \u{201C}stop focus\u{201D} ends it.")
                 }
                 Section {
                     Toggle("Go back after tapping the island", isOn: $store.settings.jumpBack)
@@ -84,12 +115,13 @@ struct SettingsView: View {
         }
     }
 
-    private var nudgeTime: Binding<Date> {
+    /// A time picker stored as minutes after midnight.
+    private func minutesBinding(_ key: WritableKeyPath<AppSettings, Int>, fallback: Int) -> Binding<Date> {
         Binding {
-            Calendar.current.startOfDay(for: Date()).addingTimeInterval(Double(store.settings.nudgeMinutes) * 60)
+            Calendar.current.startOfDay(for: Date()).addingTimeInterval(Double(store.settings[keyPath: key]) * 60)
         } set: { date in
             let parts = Calendar.current.dateComponents([.hour, .minute], from: date)
-            store.settings.nudgeMinutes = (parts.hour ?? 21) * 60 + (parts.minute ?? 0)
+            store.settings[keyPath: key] = (parts.hour ?? fallback) * 60 + (parts.minute ?? 0)
         }
     }
 }
@@ -186,7 +218,7 @@ struct WelcomeView: View {
                     Task {
                         _ = await VoiceController.requestPermission()
                         _ = await Notifier.requestPermission()
-                        Notifier.scheduleNudge(store.settings)
+                        Notifier.scheduleBriefs()
                         store.settings.onboarded = true
                         IslandController.shared.start()
                         asking = false

@@ -6,6 +6,10 @@ struct QuickSayAttributes: ActivityAttributes {
     struct ContentState: Codable, Hashable {
         enum Phase: String, Codable, Hashable {
             case resting, listening, thinking, saved, message
+            /// A short moment like "Welcome home" or "Good night", with its own animation.
+            case moment
+            /// A focus timer is running.
+            case focus
         }
 
         var phase: Phase = .resting
@@ -13,6 +17,13 @@ struct QuickSayAttributes: ActivityAttributes {
         var buddy: Buddy = .eyes
         /// Live words while listening, or a short message.
         var text: String = ""
+        /// Headline for a moment, such as "Welcome home".
+        var title: String = ""
+        /// The animation to play, counted from `routineSince`. Nil means the idle moves.
+        var routine: Routine?
+        var routineSince: Date = Date()
+        /// When the focus timer ends.
+        var focusUntil: Date?
         var spentCents: Int = 0
         var limitCents: Int = 0
         var weekCents: Int = 0
