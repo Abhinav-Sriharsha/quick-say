@@ -103,7 +103,7 @@ final class VoiceController: ObservableObject {
         }
     }
 
-    /// From Talk in the island, or the Control Center / Action button control, without opening the app.
+    /// From Talk in the island, without opening the app.
     func startFromIsland() async {
         guard phase != .listening, phase != .thinking else { return }
         await begin(fromBackground: UIApplication.shared.applicationState != .active)

@@ -7,21 +7,6 @@ import WidgetKit
 struct QuickSayWidgets: WidgetBundle {
     var body: some Widget {
         QuickSayLiveActivity()
-        TalkControl()
-    }
-}
-
-/// A button for Control Center, the Lock Screen and the Action button.
-/// It starts listening in the island without opening the app.
-struct TalkControl: ControlWidget {
-    var body: some ControlWidgetConfiguration {
-        StaticControlConfiguration(kind: "TalkToQuickSay") {
-            ControlWidgetButton(action: TalkIntent()) {
-                Label("Talk to QuickSay", systemImage: "mic.fill")
-            }
-        }
-        .displayName("Talk to QuickSay")
-        .description("Start listening without opening the app.")
     }
 }
 
@@ -70,7 +55,13 @@ struct QuickSayLiveActivity: Widget {
                     .padding(.horizontal, 10)
                 }
             } compactLeading: {
-                IslandBuddy(state: state, startedAt: context.attributes.startedAt, isStale: context.isStale, width: 30)
+                // Experiment: Apple's documentation says a tap on the small island always opens the app,
+                // but if this iOS runs buttons here, a tap on the creature starts listening instead.
+                // If it doesn't, the tap opens the app exactly as before.
+                Button(intent: TalkIntent()) {
+                    IslandBuddy(state: state, startedAt: context.attributes.startedAt, isStale: context.isStale, width: 30)
+                }
+                .buttonStyle(.plain)
             } compactTrailing: {
                 if state.isAway(context.isStale) {
                     if state.idle == .peek { PeekingBuddy(buddy: state.buddy, mood: state.mood) }
@@ -103,9 +94,7 @@ private extension QuickSayAttributes.ContentState {
 
 // MARK: - The creature in the small island
 
-/// iOS does not run animations here between updates, but a timer text keeps ticking.
-/// The QuickSayBlink font turns a timer into a mask that shows a closed-eye frame every 5 seconds.
-/// If the font fails to load, the creature just doesn't blink.
+/// While resting, the creature plays five 10-second moves (see IdleAnimation), then goes away.
 private struct IslandBuddy: View {
     var state: QuickSayAttributes.ContentState
     var startedAt: Date
@@ -119,17 +108,11 @@ private struct IslandBuddy: View {
             // Nothing on the left, so the island shrinks back.
             Color.clear.frame(width: 1, height: 1)
         } else {
-            ZStack {
-                BuddyView(buddy: state.buddy, mood: state.mood, width: width)
+            Group {
                 if state.mood == .resting {
-                    BuddyBlinkFrame(buddy: state.buddy, width: width)
-                        .mask {
-                            Text(timerInterval: startedAt...startedAt.addingTimeInterval(12 * 3600), countsDown: false)
-                                .font(.custom("QuickSayBlink", fixedSize: width))
-                                .lineLimit(1)
-                                .multilineTextAlignment(.trailing)
-                                .frame(width: width, height: height, alignment: .trailing)
-                        }
+                    IdleAnimation(buddy: state.buddy, since: state.awakeSince, width: width)
+                } else {
+                    BuddyView(buddy: state.buddy, mood: state.mood, width: width)
                 }
             }
             .frame(width: width, height: height)
@@ -205,12 +188,12 @@ private struct Stat: View {
     var alignment: HorizontalAlignment = .leading
 
     var body: some View {
-        VStack(alignment: alignment, spacing: 1) {
+        VStack(alignment: alignment, spacing: 0) {
             Text(label)
                 .font(.system(size: 12, weight: .semibold))
                 .foregroundStyle(Color.qsLabel)
             Text(value)
-                .font(.system(size: 24, weight: .bold, design: .rounded))
+                .font(.system(size: 21, weight: .bold, design: .rounded))
                 .monospacedDigit()
                 .foregroundStyle(color)
                 .lineLimit(1)
@@ -249,7 +232,7 @@ private struct TodayPanel: View {
     var state: QuickSayAttributes.ContentState
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: 4) {
             GeometryReader { box in
                 ZStack(alignment: .leading) {
                     Capsule().fill(Color.qsTrack)
@@ -258,7 +241,7 @@ private struct TodayPanel: View {
                         .frame(width: max(6, box.size.width * state.leftFraction))
                 }
             }
-            .frame(height: 5)
+            .frame(height: 4)
             .accessibilityHidden(true)
 
             InfoRow(icon: "arrow.uturn.backward.circle",
@@ -348,7 +331,7 @@ private struct PillLabel: View {
         .foregroundStyle(filled ? Color.qsInk : Color.white)
         .padding(.horizontal, 16)
         .frame(maxWidth: wide ? .infinity : nil)
-        .frame(height: 34)
+        .frame(height: 32)
         .background(filled ? Color.qsAccent : Color.qsTrack, in: Capsule())
     }
 }

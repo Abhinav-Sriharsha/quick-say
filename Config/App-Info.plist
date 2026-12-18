@@ -17,7 +17,7 @@
 	<key>CFBundlePackageType</key>
 	<string>$(PRODUCT_BUNDLE_PACKAGE_TYPE)</string>
 	<key>CFBundleShortVersionString</key>
-	<string>2.2</string>
+	<string>2.5</string>
 	<key>CFBundleURLTypes</key>
 	<array>
 		<dict>
@@ -30,7 +30,7 @@
 		</dict>
 	</array>
 	<key>CFBundleVersion</key>
-	<string>4</string>
+	<string>7</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 	<key>LSRequiresIPhoneOS</key>
@@ -44,7 +44,25 @@
 	<key>UIAppFonts</key>
 	<array>
 		<string>QuickSayBlink.ttf</string>
-		<string>QuickSayShow.ttf</string>
+		<string>QSOnes234.ttf</string>
+		<string>QSOnes7.ttf</string>
+		<string>QSTens0.ttf</string>
+		<string>QSOnes16.ttf</string>
+		<string>QSOnes247.ttf</string>
+		<string>QSOnes38.ttf</string>
+		<string>QSTens1.ttf</string>
+		<string>QSOnes0257.ttf</string>
+		<string>QSOnes1368.ttf</string>
+		<string>QSOnes4.ttf</string>
+		<string>QSTens2.ttf</string>
+		<string>QSOnes127.ttf</string>
+		<string>QSOnes3456.ttf</string>
+		<string>QSTens3.ttf</string>
+		<string>QSOnes0246.ttf</string>
+		<string>QSOnes135.ttf</string>
+		<string>QSTens4.ttf</string>
+		<string>QSOnes49.ttf</string>
+		<string>QSTens5.ttf</string>
 	</array>
 	<key>UIApplicationSceneManifest</key>
 	<dict>

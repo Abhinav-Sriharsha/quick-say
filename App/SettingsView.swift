@@ -36,7 +36,7 @@ struct SettingsView: View {
                         ForEach(IdleStyle.allCases) { Text($0.label).tag($0) }
                     }
                     if store.settings.idleStyle != .stay {
-                        Picker("After", selection: $store.settings.idleSeconds) {
+                        Picker("After", selection: $store.settings.awayAfterSeconds) {
                             Text("10 seconds").tag(10)
                             Text("30 seconds").tag(30)
                             Text("1 minute").tag(60)
@@ -63,10 +63,6 @@ struct SettingsView: View {
                 }
                 Section {
                     NavigationLink("All notes") { NotesView() }
-                }
-                Section {
-                    Text("To talk without opening the app, add the \u{201C}Talk to QuickSay\u{201D} control to Control Center, or choose it for the Action button: Settings app > Action Button > Controls.")
-                        .font(.subheadline)
                 }
                 Section {
                     LabeledContent("Version", value: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "")

@@ -8,6 +8,7 @@ enum IslandActions {
     static var undo: (@MainActor () async -> Void)?
 }
 
+/// Starts listening in the island without opening the app. Used by the island's Talk button.
 struct TalkIntent: AudioRecordingIntent, LiveActivityIntent {
     static var title: LocalizedStringResource = "Talk"
     static var isDiscoverable: Bool = false
