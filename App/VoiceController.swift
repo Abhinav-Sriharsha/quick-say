@@ -21,7 +21,10 @@ final class VoiceController: ObservableObject {
     /// True after iOS refused to start the microphone from the island. Talk then opens the app instead.
     private(set) var backgroundBlocked = false
 
-    private let engine = AVAudioEngine()
+    private var engine = AVAudioEngine()
+    /// True only while a tap is on the microphone. Touching the microphone input before
+    /// iOS is set up to record leaves it in a broken state, so nothing else touches it.
+    private var tapped = false
     private var transcriber: LiveTranscriber?
     private var modelReady = false
     private var run = 0
@@ -112,13 +115,19 @@ final class VoiceController: ObservableObject {
                 try session.setCategory(.playAndRecord, mode: .default, options: [.mixWithOthers, .defaultToSpeaker])
                 try session.setActive(true)
             }
-            let format = engine.inputNode.outputFormat(forBus: 0)
+            var format = engine.inputNode.outputFormat(forBus: 0)
+            if format.sampleRate == 0 || format.channelCount == 0 {
+                // The input was set up too early. Start over with a fresh audio engine.
+                engine = AVAudioEngine()
+                format = engine.inputNode.outputFormat(forBus: 0)
+            }
             guard format.sampleRate > 0, format.channelCount > 0 else {
-                fail("The microphone is busy. Try again.")
+                fail("The microphone is busy. Close other apps using it and try again.")
                 return
             }
             let transcriber = makeTranscriber()
             self.transcriber = transcriber
+            tapped = true
             try await transcriber.start(
                 input: engine.inputNode, format: format,
                 onText: { words in Task { @MainActor in VoiceController.shared.heard(words, run: myRun) } },
@@ -215,7 +224,7 @@ final class VoiceController: ObservableObject {
         run += 1
         IslandController.shared.show(.thinking, text: transcript)
         if engine.isRunning { engine.stop() }
-        engine.inputNode.removeTap(onBus: 0)
+        removeTap()
         settleSession()
         let final = await transcriber?.finish() ?? ""
         transcriber = nil
@@ -280,9 +289,15 @@ final class VoiceController: ObservableObject {
     private func stopAudio() {
         ticker?.cancel()
         if engine.isRunning { engine.stop() }
-        engine.inputNode.removeTap(onBus: 0)
+        removeTap()
         transcriber?.cancel()
         transcriber = nil
+    }
+
+    private func removeTap() {
+        guard tapped else { return }
+        engine.inputNode.removeTap(onBus: 0)
+        tapped = false
     }
 
     // MARK: Staying ready
