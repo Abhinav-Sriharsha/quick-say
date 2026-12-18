@@ -56,7 +56,7 @@ final class IslandController {
 
     /// Keeps the creature out for a while, then lets it peek or hide.
     private func wake() {
-        let seconds = Double(Store.shared.settings.awakeSeconds)
+        let seconds = Double(Store.shared.settings.idleSeconds)
         awakeUntil = Date().addingTimeInterval(seconds)
         dozeTimer?.cancel()
         // While the app is still running it tucks the creature away itself.

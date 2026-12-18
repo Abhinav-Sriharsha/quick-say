@@ -31,7 +31,8 @@ struct SettingsView: View {
                         ForEach(IdleStyle.allCases) { Text($0.label).tag($0) }
                     }
                     if store.settings.idleStyle != .stay {
-                        Picker("After", selection: $store.settings.awakeSeconds) {
+                        Picker("After", selection: $store.settings.idleSeconds) {
+                            Text("10 seconds").tag(10)
                             Text("30 seconds").tag(30)
                             Text("1 minute").tag(60)
                             Text("2 minutes").tag(120)
