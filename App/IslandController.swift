@@ -16,6 +16,7 @@ final class IslandController {
     private var sending = false
     private var restartedThisLaunch = false
     private var awakeUntil = Date()
+    private var awakeSince = Date()
     private var dozeTimer: Task<Void, Never>?
 
     private init() {
@@ -56,7 +57,8 @@ final class IslandController {
 
     /// Keeps the creature out for a while, then lets it peek or hide.
     private func wake() {
-        let seconds = Double(Store.shared.settings.idleSeconds)
+        let seconds = Double(Store.shared.settings.awayAfterSeconds)
+        awakeSince = Date()
         awakeUntil = Date().addingTimeInterval(seconds)
         dozeTimer?.cancel()
         // While the app is still running it tucks the creature away itself.
@@ -98,6 +100,7 @@ final class IslandController {
         state.voiceReady = voice.isWarm || !voice.backgroundBlocked
         state.idle = store.settings.idleStyle
         state.awakeUntil = awakeUntil
+        state.awakeSince = awakeSince
         state.dozing = phase == .resting && Date() >= awakeUntil
         if let last = store.lastSaved {
             state.lastTitle = String(last.title.prefix(30))

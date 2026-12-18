@@ -30,6 +30,8 @@ struct QuickSayAttributes: ActivityAttributes {
         /// What the creature does when idle, and until when it stays out.
         var idle: IdleStyle = .peek
         var awakeUntil: Date = .distantFuture
+        /// When the creature last woke up. The idle moves count from here.
+        var awakeSince: Date = Date()
         /// True once the app knows the creature should already be tucked away.
         var dozing: Bool = false
 

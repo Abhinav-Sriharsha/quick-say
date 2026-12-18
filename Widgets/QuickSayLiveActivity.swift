@@ -7,21 +7,6 @@ import WidgetKit
 struct QuickSayWidgets: WidgetBundle {
     var body: some Widget {
         QuickSayLiveActivity()
-        TalkControl()
-    }
-}
-
-/// A button for Control Center, the Lock Screen and the Action button.
-/// It starts listening in the island without opening the app.
-struct TalkControl: ControlWidget {
-    var body: some ControlWidgetConfiguration {
-        StaticControlConfiguration(kind: "TalkToQuickSay") {
-            ControlWidgetButton(action: TalkIntent()) {
-                Label("Talk to QuickSay", systemImage: "mic.fill")
-            }
-        }
-        .displayName("Talk to QuickSay")
-        .description("Start listening without opening the app.")
     }
 }
 
@@ -109,9 +94,7 @@ private extension QuickSayAttributes.ContentState {
 
 // MARK: - The creature in the small island
 
-/// iOS does not run animations here between updates, but a timer text keeps ticking.
-/// The QuickSayBlink font turns a timer into a mask that shows a closed-eye frame every 5 seconds.
-/// If the font fails to load, the creature just doesn't blink.
+/// While resting, the creature plays five 10-second moves (see IdleAnimation), then goes away.
 private struct IslandBuddy: View {
     var state: QuickSayAttributes.ContentState
     var startedAt: Date
@@ -125,17 +108,11 @@ private struct IslandBuddy: View {
             // Nothing on the left, so the island shrinks back.
             Color.clear.frame(width: 1, height: 1)
         } else {
-            ZStack {
-                BuddyView(buddy: state.buddy, mood: state.mood, width: width)
+            Group {
                 if state.mood == .resting {
-                    BuddyBlinkFrame(buddy: state.buddy, width: width)
-                        .mask {
-                            Text(timerInterval: startedAt...startedAt.addingTimeInterval(12 * 3600), countsDown: false)
-                                .font(.custom("QuickSayBlink", fixedSize: width))
-                                .lineLimit(1)
-                                .multilineTextAlignment(.trailing)
-                                .frame(width: width, height: height, alignment: .trailing)
-                        }
+                    IdleAnimation(buddy: state.buddy, since: state.awakeSince, width: width)
+                } else {
+                    BuddyView(buddy: state.buddy, mood: state.mood, width: width)
                 }
             }
             .frame(width: width, height: height)

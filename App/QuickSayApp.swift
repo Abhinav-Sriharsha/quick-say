@@ -77,31 +77,3 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         completionHandler([.banner, .sound])
     }
 }
-
-/// Shows up in Shortcuts, Siri and the Action button list as "Start talking".
-struct StartTalkingIntent: AppIntent {
-    static var title: LocalizedStringResource = "Start talking"
-    static var description = IntentDescription("Opens QuickSay and starts listening.")
-    static var openAppWhenRun: Bool = true
-
-    init() {}
-
-    @MainActor
-    func perform() async throws -> some IntentResult {
-        Router.shared.wantsTalk = true
-        return .result()
-    }
-}
-
-struct QuickSayShortcuts: AppShortcutsProvider {
-    static var appShortcuts: [AppShortcut] {
-        AppShortcut(intent: StartTalkingIntent(),
-                    phrases: ["Start talking in \(.applicationName)", "Log something in \(.applicationName)"],
-                    shortTitle: "Start talking",
-                    systemImageName: "mic.fill")
-        AppShortcut(intent: TalkIntent(),
-                    phrases: ["Listen with \(.applicationName)", "Talk to \(.applicationName)"],
-                    shortTitle: "Listen in the island",
-                    systemImageName: "waveform")
-    }
-}
