@@ -21,7 +21,7 @@ struct AppSettings: Codable, Equatable {
     var keepVoiceReady = true
     var readyMinutes = 60
     var idleStyle: IdleStyle = .peek
-    var awakeSeconds = 120
+    var idleSeconds = 10
     var onboarded = false
 }
 
@@ -38,7 +38,7 @@ extension AppSettings {
         keepVoiceReady = try c.decodeIfPresent(Bool.self, forKey: .keepVoiceReady) ?? d.keepVoiceReady
         readyMinutes = try c.decodeIfPresent(Int.self, forKey: .readyMinutes) ?? d.readyMinutes
         idleStyle = try c.decodeIfPresent(IdleStyle.self, forKey: .idleStyle) ?? d.idleStyle
-        awakeSeconds = try c.decodeIfPresent(Int.self, forKey: .awakeSeconds) ?? d.awakeSeconds
+        idleSeconds = try c.decodeIfPresent(Int.self, forKey: .idleSeconds) ?? d.idleSeconds
         onboarded = try c.decodeIfPresent(Bool.self, forKey: .onboarded) ?? d.onboarded
     }
 }

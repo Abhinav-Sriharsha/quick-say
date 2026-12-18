@@ -44,7 +44,7 @@ struct QuickSayLiveActivity: Widget {
                         }
                     }
                     .padding(.leading, 10)
-                    .padding(.top, 6)
+                    .padding(.top, 2)
                 }
                 DynamicIslandExpandedRegion(.trailing) {
                     Group {
@@ -57,7 +57,7 @@ struct QuickSayLiveActivity: Widget {
                         }
                     }
                     .padding(.trailing, 10)
-                    .padding(.top, 6)
+                    .padding(.top, 2)
                 }
                 DynamicIslandExpandedRegion(.bottom) {
                     Group {
@@ -68,7 +68,6 @@ struct QuickSayLiveActivity: Widget {
                         }
                     }
                     .padding(.horizontal, 10)
-                    .padding(.bottom, 4)
                 }
             } compactLeading: {
                 IslandBuddy(state: state, startedAt: context.attributes.startedAt, isStale: context.isStale, width: 30)
@@ -230,7 +229,7 @@ private struct Stat: View {
                 .font(.system(size: 12, weight: .semibold))
                 .foregroundStyle(Color.qsLabel)
             Text(value)
-                .font(.system(size: 26, weight: .bold, design: .rounded))
+                .font(.system(size: 24, weight: .bold, design: .rounded))
                 .monospacedDigit()
                 .foregroundStyle(color)
                 .lineLimit(1)
@@ -269,7 +268,7 @@ private struct TodayPanel: View {
     var state: QuickSayAttributes.ContentState
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 6) {
             GeometryReader { box in
                 ZStack(alignment: .leading) {
                     Capsule().fill(Color.qsTrack)
@@ -278,15 +277,18 @@ private struct TodayPanel: View {
                         .frame(width: max(6, box.size.width * state.leftFraction))
                 }
             }
-            .frame(height: 6)
+            .frame(height: 5)
             .accessibilityHidden(true)
 
             InfoRow(icon: "arrow.uturn.backward.circle",
                     left: lastLine,
                     right: Text("Week ") + Text(Money.format(state.weekCents, state.currency)).bold())
-            InfoRow(icon: "bell",
-                    left: reminderLine,
-                    right: Text("\(state.todayCount) today"))
+            // The island is at most about 160 points tall, so the reminder row only shows when there is one.
+            if state.nextTitle != nil {
+                InfoRow(icon: "bell",
+                        left: reminderLine,
+                        right: Text("\(state.todayCount) today"))
+            }
 
             HStack(spacing: 8) {
                 if state.voiceReady {
@@ -300,7 +302,6 @@ private struct TodayPanel: View {
                         .buttonStyle(.plain)
                 }
             }
-            .padding(.top, 2)
         }
     }
 
@@ -366,7 +367,7 @@ private struct PillLabel: View {
         .foregroundStyle(filled ? Color.qsInk : Color.white)
         .padding(.horizontal, 16)
         .frame(maxWidth: wide ? .infinity : nil)
-        .frame(height: 40)
+        .frame(height: 34)
         .background(filled ? Color.qsAccent : Color.qsTrack, in: Capsule())
     }
 }
