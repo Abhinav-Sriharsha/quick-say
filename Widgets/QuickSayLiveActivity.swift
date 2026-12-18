@@ -205,12 +205,12 @@ private struct Stat: View {
     var alignment: HorizontalAlignment = .leading
 
     var body: some View {
-        VStack(alignment: alignment, spacing: 1) {
+        VStack(alignment: alignment, spacing: 0) {
             Text(label)
                 .font(.system(size: 12, weight: .semibold))
                 .foregroundStyle(Color.qsLabel)
             Text(value)
-                .font(.system(size: 24, weight: .bold, design: .rounded))
+                .font(.system(size: 21, weight: .bold, design: .rounded))
                 .monospacedDigit()
                 .foregroundStyle(color)
                 .lineLimit(1)
@@ -249,7 +249,7 @@ private struct TodayPanel: View {
     var state: QuickSayAttributes.ContentState
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: 4) {
             GeometryReader { box in
                 ZStack(alignment: .leading) {
                     Capsule().fill(Color.qsTrack)
@@ -258,7 +258,7 @@ private struct TodayPanel: View {
                         .frame(width: max(6, box.size.width * state.leftFraction))
                 }
             }
-            .frame(height: 5)
+            .frame(height: 4)
             .accessibilityHidden(true)
 
             InfoRow(icon: "arrow.uturn.backward.circle",
@@ -348,7 +348,7 @@ private struct PillLabel: View {
         .foregroundStyle(filled ? Color.qsInk : Color.white)
         .padding(.horizontal, 16)
         .frame(maxWidth: wide ? .infinity : nil)
-        .frame(height: 34)
+        .frame(height: 32)
         .background(filled ? Color.qsAccent : Color.qsTrack, in: Capsule())
     }
 }
