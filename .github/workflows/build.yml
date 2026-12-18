@@ -1,0 +1,51 @@
+name: Build and test
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Show Xcode version
+        run: xcodebuild -version
+
+      - name: Build for an iPhone
+        run: |
+          set +e
+          xcodebuild build -project QuickSay.xcodeproj -scheme QuickSay -configuration Release \
+            -destination 'generic/platform=iOS' -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO > build.log 2>&1
+          RESULT=$?
+          grep -E "error:|BUILD (SUCCEEDED|FAILED)" build.log | sort -u
+          exit $RESULT
+
+      - name: Make the installable file
+        run: |
+          mkdir Payload
+          cp -R build/Build/Products/Release-iphoneos/QuickSay.app Payload/
+          zip -qry QuickSay.ipa Payload
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: QuickSay-ipa
+          path: QuickSay.ipa
+
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: build-log
+          path: build.log
+
+      - name: Test on a simulator
+        run: |
+          ID=$(xcrun simctl list devices available | grep -E "iPhone .*Pro" | head -1 | grep -oE "[0-9A-F-]{36}")
+          xcodebuild test -project QuickSay.xcodeproj -scheme QuickSay \
+            -destination "id=$ID" CODE_SIGNING_ALLOWED=NO

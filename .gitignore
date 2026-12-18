@@ -1,0 +1,9 @@
+# Your own signing settings (see README)
+Config/Local.xcconfig
+
+# Xcode
+xcuserdata/
+*.xcuserstate
+build/
+DerivedData/
+.DS_Store

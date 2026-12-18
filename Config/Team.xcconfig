@@ -1,0 +1,6 @@
+// Shared defaults. Your own app ID and team go in Config/Local.xcconfig,
+// which stays on your Mac and is never uploaded (see README).
+QUICKSAY_BUNDLE_ID = com.example.quicksay
+DEVELOPMENT_TEAM =
+
+#include? "Local.xcconfig"
