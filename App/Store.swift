@@ -248,7 +248,7 @@ final class Store: ObservableObject {
             if leftToday < 0 { return .shocked }
             if Double(leftToday) <= Double(settings.limitCents) * 0.15 { return .worried }
         }
-        let hour = calendar.component(.hour, from: Date())
-        return hour >= 22 || hour < 6 ? .sleeping : .resting
+        // No night-time sleeping for now, so the idle moves can be tested at any hour.
+        return .resting
     }
 }
